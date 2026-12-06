@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>钟表游丝校准台 · 登录</title>
+  <link rel="stylesheet" href="/static/css/watchhair.css" />
+</head>
+<body class="login-shell">
+  <main class="login-card">
+    <h1>钟表游丝校准台</h1>
+    <p class="muted">机芯入台 → 游丝选配 → 摆轮装校 → 等时性测 → 位差测 → 温度补偿 → 走时走字 → 出厂检定签</p>
+    <form id="login-form">
+      <label>账号<input name="username" value="dispatcher" autocomplete="username" required /></label>
+      <label>密码<input name="password" type="password" value="watchhair" autocomplete="current-password" required /></label>
+      <button type="submit">进入台面</button>
+    </form>
+    <p id="login-error" class="flash hidden"></p>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script>
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await WH.api("POST", "/api/login", { username: fd.get("username"), password: fd.get("password") });
+        location.href = "/movements.html";
+      } catch (ex) {
+        const err = document.getElementById("login-error");
+        err.textContent = String(ex.message || ex);
+        err.classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>
