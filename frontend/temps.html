@@ -21,6 +21,14 @@
       <div id="data-table"></div>
     </section>
     <section class="card">
+      <div class="card-head">
+        <h2>温补作废联读 · 读作废空（温补席）</h2>
+        <button type="button" id="btn-voidview-refresh">刷新联读</button>
+      </div>
+      <p class="muted" style="margin:4px 0 8px">沿 温补行→走字行(bal_no)→检定签(rate_no)→作废主账 联读：仅当正式作废三写成立（主账在 + 签熄 + 状态已作废）时读作 <span class="chip warn">作废空</span>；缺复核/原因整笔回滚、乙案冻结期与残归档均仍读 <span class="chip ok">有效</span>。</p>
+      <div id="voidview-box" class="voidview-box">加载中…</div>
+    </section>
+    <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>temp_no<input name="temp_no" type="text" required /></label>

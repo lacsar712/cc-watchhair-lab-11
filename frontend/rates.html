@@ -21,6 +21,14 @@
       <div id="data-table"></div>
     </section>
     <section class="card">
+      <div class="card-head">
+        <h2>走字名额账 · 作废联动（走字席）</h2>
+        <button type="button" id="btn-quota-refresh">刷新名额</button>
+      </div>
+      <p class="muted" style="margin:4px 0 8px">名额锁以 <span class="mono">walk_quota_lock</span> 为唯一账源：签发即锁；作废同事务退回（locked→returned 并链 void_id）。乙案残作废/冻结期一律仍计锁定，不得当成名额已退回。</p>
+      <div id="quota-box" class="quota-box">加载中…</div>
+    </section>
+    <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>rate_no<input name="rate_no" type="text" required /></label>

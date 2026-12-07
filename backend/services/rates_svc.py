@@ -102,6 +102,74 @@ def page_bundle() -> dict[str, Any]:
     }
 
 
+# ===== watchhair-11 void2：走字名额锁 / 退回 与已作废集合读口 =====
+
+ISSUED_LIKE_STATUSES = {"已签发", "已封", "已完成", "正式"}
+
+
+def acquire_quota_for_cert(cert: dict[str, Any], actor: str = "system") -> dict[str, Any] | None:
+    """签发即锁一个走字名额（walk_quota_lock，一签一锁）。"""
+    cert_id = cert.get("id")
+    rate_no = str(cert.get("rate_no") or "")
+    if cert_id is None or not rate_no:
+        return None
+    with connect() as conn:
+        exists = conn.execute(
+            "SELECT * FROM walk_quota_lock WHERE cert_id=?", (cert_id,)
+        ).fetchone()
+        if exists:
+            return dict(exists)
+        cur = conn.execute(
+            "INSERT INTO walk_quota_lock(rate_no, cert_id, cert_no, state, actor, created_at) "
+            "VALUES (?, ?, ?, 'locked', ?, ?)",
+            (rate_no, int(cert_id), cert.get("cert_no") or "",
+             actor or cert.get("actor") or "system", now_iso()),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM walk_quota_lock WHERE id=?", (int(cur.lastrowid),)).fetchone()
+        return dict(row) if row else None
+
+
+def quota_snapshot(rate_no: str | None = None) -> dict[str, Any]:
+    """走字席名额账：只认 walk_quota_lock 的正式锁态。
+
+    残作废（void_intent_ledger/void_archive）不写本账，因此绝不会被
+    rates 误当成「名额已退回」；退回只发生在正式作废事务内。
+    """
+    sql = (
+        "SELECT q.id AS lock_id, q.rate_no, q.cert_id, q.cert_no, "
+        "q.state AS quota_state, q.void_id AS quota_void_id, "
+        "q.created_at AS locked_at, q.returned_at, "
+        "c.status AS cert_status, c.seal_state, c.void_state, "
+        "v.void_no, v.mode AS void_mode, v.state AS void_ledger_state "
+        "FROM walk_quota_lock q "
+        "LEFT JOIN final_cert c ON c.id = q.cert_id "
+        "LEFT JOIN cert_void v ON v.id = q.void_id "
+    )
+    params: tuple = ()
+    if rate_no:
+        sql += "WHERE q.rate_no = ? "
+        params = (rate_no,)
+    sql += "ORDER BY q.id DESC"
+    with connect() as conn:
+        items = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    locked = sum(1 for r in items if r["quota_state"] == "locked")
+    returned = sum(1 for r in items if r["quota_state"] == "returned")
+    return {"items": items, "totals": {"locked": locked, "returned": returned}}
+
+
+def voided_set(limit: int = 500) -> list[dict[str, Any]]:
+    """升正后走字改读的「已作废集合」：正式主账 + 签态已熄的签。"""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT c.* FROM final_cert c JOIN cert_void v ON v.cert_id = c.id "
+            "WHERE c.status = '已作废' AND c.seal_state = '熄' "
+            "ORDER BY c.id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
 def watchhair_check_01() -> str:
     """值班核对 1：走时走字与邻工序对照，防止同皮填槽。"""
     s = summarize()

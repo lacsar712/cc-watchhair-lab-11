@@ -129,6 +129,124 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
 
+    # ===== watchhair-11 void2：作废同事务写口 / 复核附页 / 原因进度 / 跨表对账 =====
+    from services import void_svc
+    from services import rates_svc as _rates_svc
+    from services import temps_svc as _temps_svc
+
+    def _auth_or_401():
+        try:
+            return require_login(req), None
+        except PermissionError:
+            return None, json_bytes({"error": "未登录"}, 401) + (None, None, None)
+
+    def _write_or_403():
+        try:
+            return require_write(req), None
+        except PermissionError as e:
+            return None, json_bytes({"error": str(e)}, 403) + (None, None, None)
+
+    def _void_error(exc: Exception):
+        if isinstance(exc, void_svc.VoidIncomplete):
+            return json_bytes({
+                "error": str(exc), "code": exc.code,
+                "missing": exc.missing, "missing_fields": exc.fields,
+                "missing_labels": exc.labels,
+                "intent_no": exc.refs.get("intent_no"),
+                "archive_no": exc.refs.get("archive_no"),
+            }, 400) + (None, None, None)
+        if isinstance(exc, void_svc.VoidConflict):
+            return json_bytes({"error": str(exc), "code": exc.code}, 409) + (None, None, None)
+        if isinstance(exc, void_svc.VoidNotFound):
+            return json_bytes({"error": str(exc), "code": exc.code}, 404) + (None, None, None)
+        return json_bytes({"error": str(exc)}, 400) + (None, None, None)
+
+    if method == "GET" and path == "/api/certs/voids":
+        _u, _err = _auth_or_401()
+        if _err:
+            return _err
+        items = void_svc.list_voids()
+        return json_bytes({"items": items, "total": len(items)}) + (None, None, None)
+
+    if method == "GET" and path == "/api/certs/void-intents":
+        _u, _err = _auth_or_401()
+        if _err:
+            return _err
+        items = void_svc.list_intents()
+        return json_bytes({"items": items, "total": len(items)}) + (None, None, None)
+
+    if method == "GET" and path == "/api/certs/void-archive":
+        _u, _err = _auth_or_401()
+        if _err:
+            return _err
+        items = void_svc.list_archive()
+        return json_bytes({"items": items, "total": len(items)}) + (None, None, None)
+
+    if method == "GET" and path == "/api/certs/void-reconcile":
+        _u, _err = _auth_or_401()
+        if _err:
+            return _err
+        return json_bytes(void_svc.reconcile()) + (None, None, None)
+
+    if method == "GET" and path == "/api/certs/void-detail":
+        _u, _err = _auth_or_401()
+        if _err:
+            return _err
+        try:
+            cert_id = int(req.query.get("cert_id") or 0)
+        except Exception:
+            return json_bytes({"error": "bad cert_id"}, 400) + (None, None, None)
+        return json_bytes(void_svc.void_detail(cert_id)) + (None, None, None)
+
+    if method == "GET" and path == "/api/rates/quota":
+        _u, _err = _auth_or_401()
+        if _err:
+            return _err
+        return json_bytes(_rates_svc.quota_snapshot(req.query.get("rate_no") or None)) + (None, None, None)
+
+    if method == "GET" and path == "/api/temps/void-view":
+        _u, _err = _auth_or_401()
+        if _err:
+            return _err
+        return json_bytes(_temps_svc.void_view()) + (None, None, None)
+
+    if method == "POST" and path == "/api/certs/void-intents":
+        u, err = _write_or_403()
+        if err:
+            return err
+        try:
+            out = void_svc.submit_void_intent(body or {}, u["username"])
+        except (void_svc.VoidError, ValueError) as e:
+            return _void_error(e)
+        return json_bytes(out) + (None, None, None)
+
+    if method == "POST" and path.startswith("/api/certs/void-intents/") and path.endswith("/promote"):
+        u, err = _write_or_403()
+        if err:
+            return err
+        parts = path.strip("/").split("/")  # api/certs/void-intents/<intent_no>/promote
+        intent_no = parts[3] if len(parts) >= 5 else ""
+        try:
+            out = void_svc.promote_intent(intent_no, u["username"])
+        except (void_svc.VoidError, ValueError) as e:
+            return _void_error(e)
+        return json_bytes(out) + (None, None, None)
+
+    if method == "POST" and path.startswith("/api/certs/") and path.endswith("/void"):
+        u, err = _write_or_403()
+        if err:
+            return err
+        parts = path.strip("/").split("/")  # api/certs/<cert_id>/void
+        try:
+            cert_id = int(parts[2])
+        except Exception:
+            return json_bytes({"error": "bad cert id"}, 400) + (None, None, None)
+        try:
+            out = void_svc.void_cert(cert_id, body or {}, u["username"])
+        except (void_svc.VoidError, ValueError) as e:
+            return _void_error(e)
+        return json_bytes(out) + (None, None, None)
+
     from services import API_MAP
     for slug, modname in API_MAP.items():
         base = f"/api/{slug}"

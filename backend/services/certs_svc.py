@@ -50,6 +50,10 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     item = get_item(item_id)
     if not item:
         raise ValueError("写入后读取失败")
+    # 签发类状态即占用走字名额（一签一锁；作废事务内退回）
+    if str(item.get("status") or "") in {"已签发", "已封", "已完成", "正式"}:
+        from services import rates_svc
+        rates_svc.acquire_quota_for_cert(item, actor)
     return item
 
 
@@ -61,6 +65,15 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    # 检定闸：作废只能走 void_svc 同事务口（熄签+复核边+原因码），
+    # 禁止经通用状态口只把状态改成「已作废」制造半修假绿。
+    if str(old.get("status") or "") == "已作废" or str(old.get("seal_state") or "亮") == "熄":
+        raise ValueError("已作废检定签为终态，不得经普通状态口改写；作废须走同事务作废口")
+    if status in {"已作废", "冻结待升正"}:
+        raise ValueError(
+            "作废须走 POST /api/certs/{id}/void 同事务口（同事务熄签+双人复核边+原因码），"
+            "不得直接改状态熄签"
+        )
     with connect() as conn:
         conn.execute(
             "UPDATE final_cert SET status=?, updated_at=? WHERE id=?",
@@ -71,6 +84,9 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     item = get_item(item_id)
     if not item:
         raise ValueError("记录不存在")
+    if str(item.get("status") or "") in {"已签发", "已封", "已完成", "正式"}:
+        from services import rates_svc
+        rates_svc.acquire_quota_for_cert(item, actor)
     return item
 
 
@@ -85,10 +101,23 @@ def search_keyword(kw: str) -> list[dict[str, Any]]:
 def summarize() -> dict[str, Any]:
     rows = list_items(500)
     by: dict[str, int] = {}
+    void_count = 0
+    seal_extinguished = 0
     for r in rows:
         st = str(r.get("status") or "未知")
         by[st] = by.get(st, 0) + 1
-    return {"title": "出厂检定签", "total": len(rows), "by_status": by}
+        if st == "已作废" or str(r.get("void_state") or "正常") == "已作废":
+            void_count += 1
+        if str(r.get("seal_state") or "亮") == "熄":
+            seal_extinguished += 1
+    return {
+        "title": "出厂检定签",
+        "total": len(rows),
+        "by_status": by,
+        "void_count": void_count,
+        "seal_lit": len(rows) - seal_extinguished,
+        "seal_extinguished": seal_extinguished,
+    }
 
 
 def page_bundle() -> dict[str, Any]:

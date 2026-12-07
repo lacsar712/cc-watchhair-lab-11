@@ -18,7 +18,7 @@ def rule_movements_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'movement_in',
         "status": status,
         "default_status": '草稿',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"当前态={status}；主链={CHAIN}",
     }
 
 def rule_movements_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -42,7 +42,7 @@ def rule_hairs_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'hairspring_pick',
         "status": status,
         "default_status": '试配',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"当前态={status}；主链={CHAIN}",
     }
 
 def rule_hairs_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -66,7 +66,7 @@ def rule_balances_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'balance_fit',
         "status": status,
         "default_status": '待校',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"当前态={status}；主链={CHAIN}",
     }
 
 def rule_balances_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -90,7 +90,7 @@ def rule_isochrons_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'isochron_test',
         "status": status,
         "default_status": '未测',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"当前态={status}；主链={CHAIN}",
     }
 
 def rule_isochrons_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -114,7 +114,7 @@ def rule_positions_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'position_test',
         "status": status,
         "default_status": '未稳',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"当前态={status}；主链={CHAIN}",
     }
 
 def rule_positions_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -138,7 +138,7 @@ def rule_temps_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'temp_comp',
         "status": status,
         "default_status": '未齐',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"当前态={status}；主链={CHAIN}",
     }
 
 def rule_temps_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -162,7 +162,7 @@ def rule_rates_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'rate_run',
         "status": status,
         "default_status": '待走',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"当前态={status}；主链={CHAIN}",
     }
 
 def rule_rates_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -186,7 +186,7 @@ def rule_certs_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
         "table": 'final_cert',
         "status": status,
         "default_status": '草稿',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": f"当前态={status}；主链={CHAIN}",
     }
 
 def rule_certs_blockers(row: dict[str, Any] | None = None) -> list[str]:

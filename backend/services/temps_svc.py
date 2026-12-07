@@ -102,6 +102,37 @@ def page_bundle() -> dict[str, Any]:
     }
 
 
+# ===== watchhair-11 void2：温补席作废联读（沿 bal_no→rate_run→final_cert） =====
+
+def void_view(limit: int = 500) -> dict[str, Any]:
+    """温补读作废空：正式作废签（cert_void 已落 + 签熄）关联的温补行标记
+    read_state='作废空'；未齐回滚 / 乙案残归档 / 冻结期均不改变正式读集。"""
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT t.id, t.temp_no, t.bal_no, t.comp_ppm, t.status, t.note,
+                   r.rate_no, r.status AS rate_status,
+                   c.id AS cert_id, c.cert_no, c.status AS cert_status,
+                   c.seal_state, c.void_state, v.void_no
+            FROM temp_comp t
+            LEFT JOIN rate_run r ON r.bal_no = t.bal_no
+            LEFT JOIN final_cert c ON c.rate_no = r.rate_no
+            LEFT JOIN cert_void v ON v.cert_id = c.id
+            ORDER BY t.id DESC LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+    items: list[dict[str, Any]] = []
+    for r in rows:
+        d = dict(r)
+        voided = bool(d.get("void_no")) and d.get("seal_state") == "熄" \
+            and d.get("cert_status") == "已作废"
+        d["voided"] = bool(voided)
+        d["read_state"] = "作废空" if voided else "有效"
+        items.append(d)
+    return {"items": items, "voided_count": sum(1 for i in items if i["voided"])}
+
+
 def watchhair_check_01() -> str:
     """值班核对 1：温度补偿与邻工序对照，防止同皮填槽。"""
     s = summarize()

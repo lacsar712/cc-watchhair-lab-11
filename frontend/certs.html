@@ -16,10 +16,62 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head"><h2>签发列表（签章席）</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <p class="muted" style="margin:4px 0 8px">签徽 <span class="seal-badge lit">亮</span> 为有效签；作废须走下方同事务写口（熄签＋双人复核边＋原因码）。</p>
       <div id="data-table"></div>
     </section>
+
+    <section class="card" id="void-form-card">
+      <h2>作废写口 · 同事务三写（缺复核或缺原因，整笔撤回）</h2>
+      <form id="void-form" class="grid-form" data-write-only>
+        <label>检定签
+          <select name="cert_id" id="void-cert-select" required><option value="">加载中…</option></select>
+        </label>
+        <label>复核人甲<input name="reviewer_a" type="text" placeholder="复核边·第一人" data-write-only /></label>
+        <label>复核人乙<input name="reviewer_b" type="text" placeholder="复核边·第二人（不得与甲相同）" data-write-only /></label>
+        <label>作废原因码
+          <select name="reason_code" id="void-reason-select" data-write-only>
+            <option value="">— 选择原因码 —</option>
+            <option value="VOID-QUAL">VOID-QUAL 质量缺陷作废</option>
+            <option value="VOID-DATA">VOID-DATA 数据错误作废</option>
+            <option value="VOID-DUP">VOID-DUP 重复签发作废</option>
+            <option value="VOID-DAMAGE">VOID-DAMAGE 签章损毁作废</option>
+            <option value="VOID-EXPIRE">VOID-EXPIRE 超期复检作废</option>
+            <option value="VOID-OTHER">VOID-OTHER 其他原因作废</option>
+          </select>
+        </label>
+        <label>原因说明<input name="reason_text" type="text" placeholder="原因进度附记（可选）" data-write-only /></label>
+        <div style="grid-column:1/-1;display:flex;gap:10px;align-items:center">
+          <button type="submit" id="btn-void-submit" data-write-only>齐套作废（甲案·原子回滚）</button>
+          <button type="button" id="btn-void-intent" data-write-only>沉账+冻结+升正（乙案）</button>
+        </div>
+      </form>
+      <div id="void-pin" class="void-pin hidden"></div>
+    </section>
+
+    <section class="card">
+      <h2>作废复核附页 / 原因进度（正式台账 · 跨表联查）</h2>
+      <div id="void-list" class="mono">加载中…</div>
+    </section>
+
+    <section class="card">
+      <h2>乙案切流账册与残作废只读归档</h2>
+      <div class="row" style="gap:18px;flex-wrap:wrap">
+        <div style="flex:1;min-width:320px"><h3 class="sub">作废意图账册</h3><div id="intent-list" class="mono">加载中…</div></div>
+        <div style="flex:1;min-width:320px"><h3 class="sub">残作废归档（只读）</h3><div id="archive-list" class="mono">加载中…</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>复核原因凭证 · 跨表双写联查对账（账实）</h2>
+        <button type="button" id="btn-reconcile">联查对账</button>
+      </div>
+      <div id="reconcile-box" class="mono">未对账</div>
+    </section>
+
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
